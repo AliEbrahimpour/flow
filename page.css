@@ -1,0 +1,332 @@
+/*
+  page.css — OVN live schematic. Custom layer on top of assets/system.css tokens.
+  rtl: the page is dir=rtl; SVG coordinates are direction-independent.
+*/
+
+/* ------------------------------------------------------------ helpers */
+svg { direction: ltr; }
+.en { direction: ltr; unicode-bidi: embed; font-family: var(--font-mono); font-size: .92em; }
+h1 .en, h2 .en, h3 .en, .t-h1 .en { font-family: var(--font-display); font-size: 1em; letter-spacing: -0.01em; }
+.mono { font-family: var(--font-mono); direction: ltr; unicode-bidi: embed; }
+.ovn-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--accent); margin-inline-end: 8px; box-shadow: 0 0 10px color-mix(in oklab, var(--accent) 70%, transparent); }
+
+/* ------------------------------------------------------------ hero visual frame */
+.hero-visual.frame { border-radius: var(--r-lg); overflow: hidden; background:
+  radial-gradient(120% 100% at 80% 0%, color-mix(in oklab, var(--accent) 9%, var(--p-surface)), var(--p-surface) 60%);
+  border: 1px solid color-mix(in oklab, var(--ink) 10%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--ink) 6%, transparent), 0 24px 60px -30px rgb(0 0 0 / .55);
+}
+.hero-visual .mini-map { width: 100%; height: 100%; }
+.mm-zone, .mm-hv { fill: color-mix(in oklab, var(--ink) 4%, transparent); stroke: color-mix(in oklab, var(--ink) 9%, transparent); stroke-width: 1; }
+.mm-zonelabel { font: 500 11px var(--font-mono); fill: var(--muted); }
+.mm-node { fill: color-mix(in oklab, var(--ink) 7%, transparent); stroke: color-mix(in oklab, var(--ink) 22%, transparent); stroke-width: 1.2; }
+.mm-db { fill: color-mix(in oklab, var(--accent) 10%, transparent); stroke: color-mix(in oklab, var(--accent) 45%, transparent); }
+.mm-small { fill: color-mix(in oklab, var(--ink) 5%, transparent); }
+.mm-ovs { fill: color-mix(in oklab, #53a8ff 10%, transparent); stroke: color-mix(in oklab, #53a8ff 40%, transparent); }
+.mm-vm { fill: color-mix(in oklab, var(--accent) 12%, transparent); stroke: color-mix(in oklab, var(--accent) 50%, transparent); stroke-width: 1.2; }
+.mm-t { font: 500 13px var(--font-mono); fill: var(--ink); }
+.mm-ts { font-size: 11px; }
+.mm-s { font: 400 10px var(--font-mono); fill: var(--muted); }
+.mm-edge { stroke: color-mix(in oklab, var(--ink) 26%, transparent); stroke-width: 1.4; fill: none; }
+.mm-fan { stroke-dasharray: 3 4; }
+.mm-tunnel { stroke: var(--accent); stroke-width: 2; fill: none; opacity: .75; }
+.mm-tunnelabel { font: 400 10px var(--font-mono); fill: var(--accent); opacity: .8; }
+
+/* ------------------------------------------------------------ the app frame */
+.ovn-app {
+  border-radius: var(--r-lg);
+  border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ink) 3.5%, var(--p-bg)), var(--p-bg) 30%);
+  box-shadow: 0 30px 80px -40px rgb(0 0 0 / .7), inset 0 1px 0 color-mix(in oklab, var(--ink) 5%, transparent);
+  overflow: clip;
+  display: flex; flex-direction: column;
+}
+.ovn-app__bar {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-4);
+  padding: 10px 14px;
+  border-bottom: 1px solid color-mix(in oklab, var(--ink) 9%, transparent);
+  background: color-mix(in oklab, var(--ink) 3%, transparent);
+  flex-wrap: wrap;
+}
+.ovn-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.ovn-tab {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  padding: 7px 12px 8px; border-radius: var(--r-sm);
+  border: 1px solid transparent; background: transparent; cursor: pointer;
+  color: var(--ink); text-align: start;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.ovn-tab:hover { background: color-mix(in oklab, var(--ink) 6%, transparent); }
+.ovn-tab.is-active {
+  background: color-mix(in oklab, var(--accent) 13%, transparent);
+  border-color: color-mix(in oklab, var(--accent) 40%, transparent);
+}
+.ovn-tab__fa { font-size: 14px; font-weight: 500; line-height: 1.3; }
+.ovn-tab__en { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); direction: ltr; }
+.ovn-tab.is-active .ovn-tab__en { color: color-mix(in oklab, var(--accent) 80%, var(--ink)); }
+.ovn-controls { display: flex; gap: 6px; align-items: center; }
+.ovn-ctl {
+  width: 38px; height: 38px; display: grid; place-items: center;
+  border-radius: var(--r-sm); border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
+  background: color-mix(in oklab, var(--ink) 4%, transparent); color: var(--ink); cursor: pointer;
+  transition: background var(--dur) var(--ease), transform 90ms var(--ease);
+}
+.ovn-ctl:hover { background: color-mix(in oklab, var(--ink) 9%, transparent); }
+.ovn-ctl:active { transform: scale(.95); }
+.ovn-ctl--play { width: 44px; background: var(--accent); color: var(--p-accent-ink); border-color: transparent; }
+.ovn-ctl--play:hover { background: color-mix(in oklab, var(--accent) 85%, var(--ink)); }
+.ovn-ctl--play .ic-pause { display: none; }
+.ovn-app.is-playing .ovn-ctl--play .ic-play { display: none; }
+.ovn-app.is-playing .ovn-ctl--play .ic-pause { display: block; }
+.ovn-ctl--speed { width: auto; padding-inline: 12px; font-family: var(--font-mono); font-size: 13px; }
+
+.ovn-narration {
+  margin: 0; padding: 12px 18px;
+  font-size: 15px; line-height: 1.6; color: var(--ink);
+  border-bottom: 1px solid color-mix(in oklab, var(--ink) 8%, transparent);
+  min-height: 3.2em;
+  display: flex; align-items: center;
+}
+.ovn-narration .step-key { color: var(--accent); font-weight: 500; margin-inline-end: 6px; }
+
+.ovn-app__main { direction: ltr; min-height: 0; }
+
+/* step timeline: a horizontal track of numbered steps above the canvas */
+.ovn-steps {
+  margin: 0; padding: 14px 20px 16px;
+  border-bottom: 1px solid color-mix(in oklab, var(--ink) 8%, transparent);
+  display: flex; gap: 0; align-items: flex-start;
+  direction: rtl;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ovn-steps::-webkit-scrollbar { display: none; }
+.ovn-steps li {
+  position: relative;
+  flex: 1 1 0; min-width: 108px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 0 8px;
+  font-size: 12.5px; line-height: 1.5; color: var(--muted);
+  text-align: center;
+  transition: color 200ms;
+}
+/* the connecting track */
+.ovn-steps li::before {
+  content: ""; position: absolute; top: 11px; inset-inline-start: -50%;
+  width: 100%; height: 1px;
+  background: color-mix(in oklab, var(--ink) 14%, transparent);
+}
+.ovn-steps li:first-child::before { display: none; }
+.ovn-steps li.is-done::before, .ovn-steps li.is-active::before { background: color-mix(in oklab, var(--accent) 45%, transparent); }
+.ovn-steps li .num {
+  position: relative; z-index: 1;
+  font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+  width: 23px; height: 23px; flex: 0 0 auto;
+  display: grid; place-items: center;
+  border: 1px solid color-mix(in oklab, var(--ink) 18%, transparent); border-radius: 50%;
+  background: var(--p-bg);
+  direction: ltr;
+  transition: border-color 200ms, color 200ms, background 200ms, box-shadow 200ms;
+}
+.ovn-steps li.is-active { color: var(--ink); }
+.ovn-steps li.is-active .num {
+  color: var(--p-accent-ink); border-color: transparent; background: var(--accent);
+  box-shadow: 0 0 14px color-mix(in oklab, var(--accent) 55%, transparent);
+}
+.ovn-steps li.is-done { color: color-mix(in oklab, var(--ink) 55%, var(--muted)); }
+.ovn-steps li.is-done .num { color: var(--accent); border-color: color-mix(in oklab, var(--accent) 45%, transparent); background: color-mix(in oklab, var(--accent) 12%, var(--p-bg)); }
+
+.ovn-canvas { flex: 1 1 auto; min-width: 0; overflow-x: auto; direction: ltr; }
+#ovn-svg { display: block; width: 100%; height: auto; min-width: 720px; }
+
+/* ------------------------------------------------------------ svg: zones */
+.zone { fill: color-mix(in oklab, var(--ink) 2.5%, transparent); stroke: color-mix(in oklab, var(--ink) 7%, transparent); stroke-width: 1; }
+.zone--cp { fill: color-mix(in oklab, #f0a840 4%, transparent); }
+.zone-label { font: 500 11px var(--font-mono); fill: var(--muted); letter-spacing: .06em; }
+
+/* svg: nodes */
+.nd-box { fill: color-mix(in oklab, var(--ink) 6%, transparent); stroke: color-mix(in oklab, var(--ink) 24%, transparent); stroke-width: 1.3; transition: stroke 250ms, fill 250ms; }
+.db-body { fill: color-mix(in oklab, #f0a840 10%, transparent); stroke: color-mix(in oklab, #f0a840 42%, transparent); stroke-width: 1.3; transition: stroke 250ms, fill 250ms; }
+.db-top { fill: color-mix(in oklab, #f0a840 18%, transparent); stroke: color-mix(in oklab, #f0a840 50%, transparent); stroke-width: 1.3; transition: stroke 250ms; }
+.vm { fill: color-mix(in oklab, var(--accent) 9%, transparent); stroke: color-mix(in oklab, var(--accent) 38%, transparent); stroke-width: 1.3; transition: stroke 250ms, fill 250ms; }
+.ovs { fill: color-mix(in oklab, #53a8ff 8%, transparent); stroke: color-mix(in oklab, #53a8ff 38%, transparent); stroke-width: 1.4; transition: stroke 250ms, fill 250ms; }
+.ovs--tun { fill: color-mix(in oklab, #53a8ff 5%, transparent); }
+.hv { fill: color-mix(in oklab, var(--ink) 2.5%, transparent); stroke: color-mix(in oklab, var(--ink) 10%, transparent); stroke-width: 1.2; }
+.hv-label { font: 500 11.5px var(--font-mono); fill: var(--muted); }
+.nd-t { font: 500 14px var(--font-mono); fill: var(--ink); }
+.nd-t--small { font-size: 12px; }
+.nd-s { font: 400 10px var(--font-mono); fill: var(--muted); }
+.nd-s.mono { font-size: 10.5px; fill: color-mix(in oklab, var(--accent) 70%, var(--ink)); }
+
+/* svg: edges */
+.edge { stroke: color-mix(in oklab, var(--ink) 22%, transparent); stroke-width: 1.5; fill: none; transition: stroke 250ms; }
+.edge--fan, .edge--of { stroke-dasharray: 4 4; }
+.edge--patch { stroke: color-mix(in oklab, #53a8ff 30%, transparent); }
+.edge-label { font: 400 9.5px var(--font-mono); fill: var(--muted); opacity: .85; }
+
+/* svg: logical view */
+.lv-frame { fill: color-mix(in oklab, var(--ink) 3%, transparent); stroke: color-mix(in oklab, var(--ink) 10%, transparent); stroke-width: 1; stroke-dasharray: 3 3; }
+.lv-label { font: 500 10px var(--font-mono); fill: var(--muted); letter-spacing: .05em; }
+.lv-sw { fill: color-mix(in oklab, #53a8ff 12%, transparent); stroke: color-mix(in oklab, #53a8ff 40%, transparent); stroke-width: 1; transition: stroke 250ms, fill 250ms; }
+.lv-lr { fill: color-mix(in oklab, #f0a840 14%, transparent); stroke: color-mix(in oklab, #f0a840 55%, transparent); stroke-width: 1.2; transition: stroke 250ms, fill 250ms; }
+.lv-edge { stroke: color-mix(in oklab, var(--ink) 24%, transparent); stroke-width: 1.1; }
+.lv-t { font: 500 10px var(--font-mono); fill: var(--ink); }
+.lv-p { font: 400 8.5px var(--font-mono); fill: var(--muted); }
+.lv-port { fill: var(--accent); opacity: .75; transition: opacity 200ms; }
+
+/* svg: underlay + tunnel */
+.underlay { fill: color-mix(in oklab, var(--ink) 4%, transparent); stroke: color-mix(in oklab, var(--ink) 10%, transparent); stroke-width: 1; }
+.ul-label { font: 400 10px var(--font-mono); fill: var(--muted); }
+.ul-label--tun { fill: var(--accent); opacity: .8; }
+.tunnel { stroke: color-mix(in oklab, var(--accent) 45%, transparent); stroke-width: 2.5; fill: none; stroke-linecap: round; }
+
+/* svg: chips (pipeline stages inside br-int) */
+.chip { fill: color-mix(in oklab, var(--ink) 5%, transparent); stroke: color-mix(in oklab, var(--ink) 14%, transparent); stroke-width: 1; transition: fill 200ms, stroke 200ms; }
+.chip-t { font: 400 9px var(--font-mono); fill: var(--muted); transition: fill 200ms; pointer-events: none; }
+.chip.on { fill: color-mix(in oklab, #53a8ff 35%, transparent); stroke: #7fc3ff; }
+.chip.on + text, .chip.on ~ .chip-t { fill: #dbeeff; }
+
+/* svg: highlighted nodes */
+.nd.on .nd-box, .nd.on .db-body, .nd.on .db-top { stroke: #f5c56a; }
+.nd.on .db-body { fill: color-mix(in oklab, #f0a840 24%, transparent); }
+.nd.on .nd-box { fill: color-mix(in oklab, #f0a840 14%, transparent); }
+.nd.on .vm { stroke: var(--accent); fill: color-mix(in oklab, var(--accent) 22%, transparent); }
+.nd.on .ovs { stroke: #7fc3ff; fill: color-mix(in oklab, #53a8ff 20%, transparent); }
+.nd.on { filter: url(#nd-glow); }
+#lv-lsa.on .lv-sw, #lv-lsb.on .lv-sw { stroke: #7fc3ff; fill: color-mix(in oklab, #53a8ff 28%, transparent); }
+#lv-lr0.on .lv-lr { stroke: #f5c56a; fill: color-mix(in oklab, #f0a840 30%, transparent); }
+.lv-port.on { opacity: 1; filter: url(#pk-glow); }
+
+/* svg: guides hidden, lit paths + packets */
+.guides path { fill: none; stroke: none; }
+.lit { fill: none; stroke-linecap: round; pointer-events: none; }
+.lit--data { stroke: color-mix(in oklab, var(--accent) 80%, white); }
+.lit--ctrl { stroke: #f5c56a; }
+.pkt--data circle.core { fill: #d9fff6; }
+.pkt--data circle.halo { fill: var(--accent); opacity: .35; }
+.pkt--ctrl circle.core { fill: #fff1d4; }
+.pkt--ctrl circle.halo { fill: #f0a840; opacity: .4; }
+.pkt { filter: url(#pk-glow); }
+
+/* ------------------------------------------------------------ console */
+/* legend */
+.ovn-legend {
+  display: flex; gap: 22px; align-items: center; flex-wrap: wrap;
+  padding: 10px 18px;
+  border-top: 1px solid color-mix(in oklab, var(--ink) 8%, transparent);
+  font-size: 12.5px; color: var(--muted);
+}
+.ovn-legend__item { display: inline-flex; align-items: center; gap: 8px; }
+.ovn-legend .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.ovn-legend .dot--teal { background: var(--accent); box-shadow: 0 0 8px color-mix(in oklab, var(--accent) 70%, transparent); }
+.ovn-legend .dot--amber { background: #f0a840; box-shadow: 0 0 8px rgb(240 168 64 / .5); }
+.ovn-legend .dot--blue { background: #53a8ff; }
+.ovn-legend .dot--sand { background: #d8c9a3; }
+.ovn-legend .dashkey { width: 22px; height: 0; border-top: 2px dashed var(--accent); display: inline-block; opacity: .8; }
+
+/* per-scenario insight strip */
+.ovn-insight {
+  margin-top: var(--s-5);
+  display: flex; gap: 18px; align-items: baseline;
+  padding: 18px 22px;
+  border-radius: var(--r-md);
+  border: 1px solid color-mix(in oklab, var(--accent) 22%, transparent);
+  background:
+    linear-gradient(120deg, color-mix(in oklab, var(--accent) 7%, transparent), transparent 55%),
+    color-mix(in oklab, var(--ink) 3%, var(--p-bg));
+}
+.ovn-insight__label {
+  flex: 0 0 auto;
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: .05em;
+  color: var(--accent);
+  border: 1px solid color-mix(in oklab, var(--accent) 40%, transparent);
+  border-radius: 999px; padding: 4px 12px;
+}
+.ovn-insight__text { margin: 0; font-size: 15px; line-height: 1.8; color: color-mix(in oklab, var(--ink) 88%, var(--muted)); }
+
+.ovn-console {
+  border-top: 1px solid color-mix(in oklab, var(--ink) 8%, transparent);
+  background: color-mix(in oklab, #000 22%, var(--p-bg));
+  direction: ltr;
+}
+.ovn-console__lines {
+  padding: 10px 16px; height: 128px; overflow-y: auto;
+  font-family: var(--font-mono); font-size: 11.5px; line-height: 1.75;
+  color: color-mix(in oklab, var(--ink) 78%, var(--muted));
+  display: flex; flex-direction: column; justify-content: flex-end;
+}
+.ovn-console__lines .ln { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; animation: cline 240ms var(--ease) forwards; }
+.ovn-console__lines .ln .t { color: var(--muted); margin-right: 8px; }
+.ovn-console__lines .ln.ln--ctrl { color: #f5c56a; }
+.ovn-console__lines .ln.ln--data { color: color-mix(in oklab, var(--accent) 75%, white); }
+@keyframes cline { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* ------------------------------------------------------------ components pictograms */
+.panel--picto { display: grid; place-items: center; --p-h: 200px; --ink: var(--ground-ink); --muted: var(--ground-muted); }
+.picto { width: 78%; height: auto; }
+.pc-box { fill: color-mix(in oklab, var(--ink) 6%, transparent); stroke: color-mix(in oklab, var(--ink) 26%, transparent); stroke-width: 1.4; }
+.pc-box--acc { stroke: color-mix(in oklab, var(--accent) 45%, transparent); fill: color-mix(in oklab, var(--accent) 8%, transparent); }
+.pc-db { fill: color-mix(in oklab, var(--ink) 6%, transparent); stroke: color-mix(in oklab, var(--ink) 26%, transparent); stroke-width: 1.4; }
+.pc-top { fill: color-mix(in oklab, var(--ink) 10%, transparent); }
+.pc-line-dim { fill: none; stroke: color-mix(in oklab, var(--ink) 14%, transparent); stroke-width: 1; }
+.pc-ln { stroke: color-mix(in oklab, var(--ink) 40%, transparent); stroke-width: 2; stroke-linecap: round; fill: none; }
+.pc-ln--acc { stroke: var(--accent); }
+.pc-edge { stroke: color-mix(in oklab, var(--ink) 34%, transparent); stroke-width: 1.6; fill: none; }
+.pc-edge--dim { stroke: color-mix(in oklab, var(--ink) 18%, transparent); }
+.pc-dot { fill: color-mix(in oklab, var(--ink) 20%, transparent); }
+.pc-dot--acc { fill: var(--accent); }
+.pc-check { stroke: #06231d; stroke-width: 2.4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pc-txt { font: 500 12px var(--font-mono); fill: var(--ink); }
+.pc-txt--acc { fill: var(--accent); }
+.pc-arrow { stroke-width: 1.6; }
+
+/* ------------------------------------------------------------ pipeline strip */
+.pipestrip { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--card-gap); margin: 0; padding: 0; list-style: none; counter-reset: stage; }
+.pipestrip__stage {
+  position: relative; padding: 20px 18px 22px;
+  border-radius: var(--r-md);
+  background: color-mix(in oklab, var(--ink) 4%, transparent);
+  border: 1px solid color-mix(in oklab, var(--ink) 9%, transparent);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.pipestrip__stage::before {
+  counter-increment: stage; content: counter(stage, decimal-leading-zero);
+  font-family: var(--font-mono); font-size: 11px; color: var(--muted); direction: ltr;
+}
+.pipestrip__key {
+  font-size: 12px; color: var(--accent); font-weight: 500;
+  padding: 3px 8px; border-radius: 5px; width: max-content;
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+}
+.pipestrip__stage h3 { font-size: 17px; }
+.pipestrip__stage p { font-size: 14px; line-height: 1.65; color: var(--muted); margin: 0; }
+.pipestrip__stage { min-height: 320px; }
+.pipestrip__flow {
+  margin-top: auto; padding: 8px 10px;
+  font-family: var(--font-mono); font-size: 11.5px; direction: ltr; text-align: left;
+  color: color-mix(in oklab, var(--accent) 80%, var(--ink));
+  background: color-mix(in oklab, var(--ink) 5%, transparent);
+  border: 1px solid color-mix(in oklab, var(--ink) 8%, transparent);
+  border-radius: 6px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pipestrip__stage:not(:last-child)::after {
+  content: ""; position: absolute; top: 50%; inset-inline-start: calc(100% + 2px);
+  width: calc(var(--card-gap) - 4px); height: 2px;
+  background: color-mix(in oklab, var(--accent) 40%, transparent);
+}
+@media (max-width: 1023px) { .pipestrip { grid-template-columns: repeat(2, 1fr); } .pipestrip__stage::after { display: none; } }
+@media (max-width: 639px) { .pipestrip { grid-template-columns: 1fr; } }
+
+/* ------------------------------------------------------------ rtl + responsive fixes */
+@media (max-width: 639px) {
+  .ovn-narration { font-size: 13.5px; min-height: 4.4em; }
+  .ovn-tab__en { display: none; }
+  .ovn-steps li { min-width: 92px; font-size: 11.5px; }
+}
+
+/* reduced motion: no travel, state changes only */
+@media (prefers-reduced-motion: reduce) {
+  .ovn-console__lines .ln { animation: none; opacity: 1; }
+}

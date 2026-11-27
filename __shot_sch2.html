@@ -1,0 +1,579 @@
+<!doctype html>
+<!-- type: software (developer tool / technical explainer)
+     deal: hero split, nav nav-mega, close close-type, footer footer-statement, rhythm surface-pairs,
+     buttons tonal, mark wordmark, lit ground sky
+     moments: the schematic itself is the page's interactive moment (custom, user-triggered)
+     rtl: Persian prose, English technical terms in mono -->
+<html lang="fa" dir="rtl" data-type="software" data-radius="soft" data-ground="sky" data-buttons="tonal" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>شماتیک زندهٔ OVN: شبکهٔ OpenStack قدم‌به‌قدم برای مهندسان ابری</title>
+<meta name="description" content="مسیر یک بسته در شبکهٔ OVN اپن‌استک — از پایگاه‌دادهٔ northbound تا تانل Geneve بین دو hypervisor — روی یک شماتیک زنده و تعاملی.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="شماتیک زندهٔ OVN: شبکهٔ OpenStack قدم‌به‌قدم">
+<meta property="og:description" content="چهار سناریوی واقعی روی شماتیک متحرک: east-west، routing توزیع‌شده، ARP و کنترل‌پلین.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0c1219">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #0c1219; --p-surface: #121a24; --p-ink: #e8eef4; --p-muted: #8fa1b1;
+  --p-accent: #43d8c3; --p-accent-ink: #06231d; --p-action: #43d8c3; --p-action-ink: #06231d;
+  --p-inv-bg: #e9eef3; --p-inv-surface: #dce4ec; --p-inv-ink: #14202c; --p-inv-muted: #4e6070;
+  --p-inv-accent: #0e7c6c; --p-inv-accent-ink: #ffffff; --p-inv-action: #14202c; --p-inv-action-ink: #e9eef3;
+  --font-display: "Vazirmatn", system-ui, sans-serif;
+  --font-text: "Vazirmatn", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --display-weight: 500; --display-tracking: -0.01em; --ly-scale: 1;
+}
+</style>
+<link rel="stylesheet" href="page.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>/* dev-only screenshot harness: ?shoot=<vscreens> pulls the page up pre-paint */
+(function(){var m=location.search.match(/shoot=([0-9.]+)/);if(m){document.write('<style>html{margin-top:calc(-1 * '+m[1]+' * 100vh)}</style>');}})();</script>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">پرش به محتوا</a>
+    <a class="nav__logo" href="#top"><span class="ovn-dot" aria-hidden="true"></span>شماتیک <span class="en">OVN</span></a>
+    <nav class="nav__links" aria-label="اصلی">
+      <div class="nav__item">
+        <a class="nav__link" href="#schematic">شماتیک <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">سناریوها</p>
+              <a href="#schematic" data-scenario-link="eastwest">بستهٔ east-west<span>میان دو VM روی یک subnet</span></a>
+              <a href="#schematic" data-scenario-link="routed">عبور از logical router<span>میان دو subnet متفاوت</span></a>
+              <a href="#schematic" data-scenario-link="arp">پاسخ ARP محلی<span>بدون flood روی fabric</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">کنترل‌پلین</p>
+              <a href="#schematic" data-scenario-link="control">انتشار کانفیگ<span>از Neutron تا OpenFlow</span></a>
+              <a href="#components">اجزای معماری<span>شش جزء، شش نقش</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#components">اجزا</a></div>
+      <div class="nav__item"><a class="nav__link" href="#pipeline">پایپ‌لاین</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="#schematic">شماتیک را ببینید</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="منو"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO: split — words span-5, mini static map span-6 start-7 -->
+  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero-split">
+      <div class="hero-copy span-5">
+        <p class="hero-notice">۴ سناریوی واقعی · ۱۲ مرحلهٔ متحرک</p>
+        <h1 id="hero-h">شبکهٔ <span class="en">OVN</span> در <span class="en">OpenStack</span>، زنده و قدم‌به‌قدم</h1>
+        <p class="hero__lead t-lead">از نوشتن یک port در پایگاه‌دادهٔ northbound تا عبور فریم از تانل <span class="en">Geneve</span> میان دو hypervisor: ببینید یک بسته دقیقاً از کجا عبور می‌کند و در هر hop چه اتفاقی می‌افتد.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="#schematic">شماتیک را ببینید<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="#components">با اجزا آشنا شوید</a>
+        </div>
+        <dl class="hero-facts">
+          <div><dt>کنترل‌پلین</dt><dd>۲ پایگاه‌دادهٔ <span class="en">OVSDB</span></dd></div>
+          <div><dt>تانل</dt><dd><span class="en">Geneve</span> روی <span class="en">UDP 6081</span></dd></div>
+          <div><dt>routing</dt><dd>توزیع‌شده روی هر hypervisor</dd></div>
+        </dl>
+      </div>
+      <div class="hero-visual frame span-6 start-7" data-enter-media>
+        <!-- mini static map of the architecture: the real thing, simplified -->
+        <svg class="mini-map" viewBox="0 0 620 480" role="img" aria-label="نمای خلاصهٔ معماری OVN: زنجیرهٔ کنترل‌پلین بالا و دو hypervisor با تانل پایین">
+          <defs>
+            <linearGradient id="mm-glow" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#43d8c3" stop-opacity="0"/>
+              <stop offset=".5" stop-color="#43d8c3"/>
+              <stop offset="1" stop-color="#43d8c3" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <rect x="14" y="14" width="592" height="128" rx="14" class="mm-zone"/>
+          <text x="34" y="40" class="mm-zonelabel">control plane</text>
+          <rect x="34" y="58" width="104" height="56" rx="9" class="mm-node"/>
+          <text x="86" y="82" class="mm-t" text-anchor="middle">Neutron</text>
+          <text x="86" y="100" class="mm-s" text-anchor="middle">ML2 · OVN</text>
+          <path d="M142 86 H186" class="mm-edge"/>
+          <rect x="190" y="58" width="104" height="56" rx="9" class="mm-node mm-db"/>
+          <text x="242" y="82" class="mm-t" text-anchor="middle">OVN NB</text>
+          <text x="242" y="100" class="mm-s" text-anchor="middle">ovsdb</text>
+          <path d="M298 86 H342" class="mm-edge"/>
+          <rect x="346" y="58" width="104" height="56" rx="9" class="mm-node"/>
+          <text x="398" y="82" class="mm-t" text-anchor="middle">ovn-northd</text>
+          <text x="398" y="100" class="mm-s" text-anchor="middle">translator</text>
+          <path d="M454 86 H498" class="mm-edge"/>
+          <rect x="502" y="58" width="104" height="56" rx="9" class="mm-node mm-db"/>
+          <text x="554" y="82" class="mm-t" text-anchor="middle">OVN SB</text>
+          <text x="554" y="100" class="mm-s" text-anchor="middle">ovsdb</text>
+          <path d="M540 118 C500 170 180 150 130 196" class="mm-edge mm-fan"/>
+          <path d="M566 118 C600 170 460 150 500 196" class="mm-edge mm-fan"/>
+          <rect x="34" y="200" width="262" height="230" rx="12" class="mm-hv"/>
+          <text x="54" y="228" class="mm-zonelabel">compute-01</text>
+          <rect x="54" y="244" width="96" height="40" rx="7" class="mm-node mm-small"/>
+          <text x="102" y="269" class="mm-t mm-ts" text-anchor="middle">ovn-controller</text>
+          <rect x="54" y="320" width="76" height="62" rx="7" class="mm-vm"/>
+          <text x="92" y="347" class="mm-t" text-anchor="middle">vm-a</text>
+          <text x="92" y="365" class="mm-s" text-anchor="middle">net-a</text>
+          <path d="M130 351 H178" class="mm-edge"/>
+          <rect x="178" y="306" width="96" height="88" rx="8" class="mm-node mm-ovs"/>
+          <text x="226" y="343" class="mm-t" text-anchor="middle">br-int</text>
+          <text x="226" y="361" class="mm-s" text-anchor="middle">OVS</text>
+          <rect x="324" y="200" width="262" height="230" rx="12" class="mm-hv"/>
+          <text x="344" y="228" class="mm-zonelabel">compute-02</text>
+          <rect x="470" y="244" width="96" height="40" rx="7" class="mm-node mm-small"/>
+          <text x="518" y="269" class="mm-t mm-ts" text-anchor="middle">ovn-controller</text>
+          <rect x="344" y="306" width="96" height="88" rx="8" class="mm-node mm-ovs"/>
+          <text x="392" y="343" class="mm-t" text-anchor="middle">br-int</text>
+          <text x="392" y="361" class="mm-s" text-anchor="middle">OVS</text>
+          <path d="M440 351 H488" class="mm-edge"/>
+          <rect x="488" y="320" width="76" height="62" rx="7" class="mm-vm"/>
+          <text x="526" y="347" class="mm-t" text-anchor="middle">vm-b</text>
+          <text x="526" y="365" class="mm-s" text-anchor="middle">net-a</text>
+          <path d="M226 394 C226 452 392 452 392 394" class="mm-tunnel" stroke-dasharray="5 6"/>
+          <text x="309" y="468" class="mm-tunnelabel" text-anchor="middle">geneve · udp 6081</text>
+        </svg>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- SCHEMATIC: the live interactive map — the heart of the page -->
+  <section class="section section--schematic" id="schematic" style="--h: 2" aria-labelledby="schematic-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="schematic-h">شماتیک زنده. <span class="muted">یک سناریو را انتخاب کنید و مسیر را دنبال کنید.</span></h2>
+      </div>
+
+      <div class="ovn-app" id="ovn-app">
+        <!-- toolbar: scenario tabs + transport controls -->
+        <div class="ovn-app__bar">
+          <div class="ovn-tabs" role="tablist" aria-label="سناریوها">
+            <button class="ovn-tab is-active" type="button" role="tab" aria-selected="true" data-scenario="eastwest" id="tab-eastwest">
+              <span class="ovn-tab__fa">بستهٔ east-west</span>
+              <span class="ovn-tab__en">vm → vm · same subnet</span>
+            </button>
+            <button class="ovn-tab" type="button" role="tab" aria-selected="false" data-scenario="routed" id="tab-routed">
+              <span class="ovn-tab__fa">عبور از logical router</span>
+              <span class="ovn-tab__en">routed · two subnets</span>
+            </button>
+            <button class="ovn-tab" type="button" role="tab" aria-selected="false" data-scenario="arp" id="tab-arp">
+              <span class="ovn-tab__fa">پاسخ ARP محلی</span>
+              <span class="ovn-tab__en">arp proxy · no flood</span>
+            </button>
+            <button class="ovn-tab" type="button" role="tab" aria-selected="false" data-scenario="control" id="tab-control">
+              <span class="ovn-tab__fa">انتشار کانفیگ</span>
+              <span class="ovn-tab__en">control plane</span>
+            </button>
+          </div>
+          <div class="ovn-controls">
+            <button class="ovn-ctl" type="button" data-ctl="restart" aria-label="از اول">
+              <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 1.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="ovn-ctl ovn-ctl--play" type="button" data-ctl="playpause" aria-label="اجرا یا توقف">
+              <svg class="ic-play" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M4.5 2.8v10.4c0 .6.7 1 1.2.7l8-5.2c.5-.3.5-1 0-1.3l-8-5.2c-.5-.4-1.2 0-1.2.6Z" fill="currentColor"/></svg>
+              <svg class="ic-pause" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor"/></svg>
+            </button>
+            <button class="ovn-ctl ovn-ctl--speed" type="button" data-ctl="speed" aria-label="سرعت بازپخش"><span class="en" data-speed-label>1×</span></button>
+          </div>
+        </div>
+
+        <!-- narration bar: the active step, in words -->
+        <p class="ovn-narration" data-narration role="status">سناریوی «بستهٔ east-west» آماده است — دکمهٔ اجرا را بزنید.</p>
+
+        <!-- step timeline -->
+        <ol class="ovn-steps" data-steps aria-label="مراحل سناریو"></ol>
+
+        <div class="ovn-app__main">
+          <!-- canvas -->
+          <div class="ovn-canvas" data-canvas>
+            <svg id="ovn-svg" viewBox="0 0 1180 820" role="img" aria-label="شماتیک معماری OVN: کنترل‌پلین با Neutron، دو پایگاه‌داده و ovn-northd در بالا؛ دو hypervisor با OVS و ماشین‌های مجازی در پایین">
+              <defs>
+                <filter id="pk-glow" x="-120%" y="-120%" width="340%" height="340%">
+                  <feGaussianBlur stdDeviation="4" result="b"/>
+                  <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+                <filter id="nd-glow" x="-40%" y="-40%" width="180%" height="180%">
+                  <feGaussianBlur stdDeviation="5" result="b"/>
+                  <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+
+              <rect x="8" y="8" width="1164" height="178" rx="14" class="zone zone--cp"/>
+              <text x="30" y="40" class="zone-label">control plane</text>
+              <rect x="8" y="200" width="1164" height="612" rx="14" class="zone zone--dp"/>
+              <text x="30" y="228" class="zone-label">data plane</text>
+
+              <g class="nd nd--box" id="nd-neutron">
+                <rect x="36" y="76" width="142" height="64" rx="10" class="nd-box"/>
+                <text x="107" y="103" class="nd-t" text-anchor="middle">Neutron</text>
+                <text x="107" y="122" class="nd-s" text-anchor="middle">ML2 · OVN driver</text>
+              </g>
+              <g class="nd nd--db" id="nd-nb">
+                <path class="db-body" d="M240 72 v64 a52 11 0 0 0 104 0 v-64 Z"/>
+                <ellipse cx="292" cy="72" rx="52" ry="11" class="db-top"/>
+                <text x="292" y="104" class="nd-t" text-anchor="middle">OVN NB</text>
+                <text x="292" y="122" class="nd-s" text-anchor="middle">logical state</text>
+              </g>
+              <g class="nd nd--box" id="nd-northd">
+                <rect x="410" y="76" width="142" height="64" rx="10" class="nd-box"/>
+                <text x="481" y="103" class="nd-t" text-anchor="middle">ovn-northd</text>
+                <text x="481" y="122" class="nd-s" text-anchor="middle">translator</text>
+              </g>
+              <g class="nd nd--db" id="nd-sb">
+                <path class="db-body" d="M620 72 v64 a52 11 0 0 0 104 0 v-64 Z"/>
+                <ellipse cx="672" cy="72" rx="52" ry="11" class="db-top"/>
+                <text x="672" y="104" class="nd-t" text-anchor="middle">OVN SB</text>
+                <text x="672" y="122" class="nd-s" text-anchor="middle">runtime state</text>
+              </g>
+
+              <path id="e-n-nb" class="edge" d="M178 108 H238"/>
+              <text x="208" y="98" class="edge-label" text-anchor="middle">ovsdb</text>
+              <path id="e-nb-nd" class="edge" d="M346 108 H408"/>
+              <text x="377" y="98" class="edge-label" text-anchor="middle">watch</text>
+              <path id="e-nd-sb" class="edge" d="M552 108 H618"/>
+              <text x="585" y="98" class="edge-label" text-anchor="middle">write</text>
+              <path id="e-sb-c1" class="edge edge--fan" d="M652 152 C600 230 180 210 128 304"/>
+              <path id="e-sb-c2" class="edge edge--fan" d="M692 152 C760 230 1000 210 1052 304"/>
+              <text x="352" y="216" class="edge-label" text-anchor="middle" transform="rotate(-4 352 216)">ovsdb · tcp 6642</text>
+
+              <g id="logical">
+                <rect x="830" y="42" width="316" height="130" rx="12" class="lv-frame"/>
+                <text x="846" y="64" class="lv-label">logical view</text>
+                <g id="lv-lsa">
+                  <rect x="846" y="78" width="92" height="30" rx="6" class="lv-sw"/>
+                  <text x="892" y="97" class="lv-t" text-anchor="middle">ls-net-a</text>
+                </g>
+                <path class="lv-edge" d="M938 93 L972 106"/>
+                <g id="lv-lr0">
+                  <circle cx="990" cy="112" r="15" class="lv-lr"/>
+                  <text x="990" y="116" class="lv-t" text-anchor="middle">lr0</text>
+                </g>
+                <path class="lv-edge" d="M1004 118 L1038 128"/>
+                <g id="lv-lsb">
+                  <rect x="1040" y="118" width="92" height="30" rx="6" class="lv-sw"/>
+                  <text x="1086" y="137" class="lv-t" text-anchor="middle">ls-net-b</text>
+                </g>
+                <g id="lv-va"><circle cx="866" cy="78" r="3.5" class="lv-port"/><text x="866" y="70" class="lv-p" text-anchor="middle">vm-a</text></g>
+                <g id="lv-vb"><circle cx="914" cy="78" r="3.5" class="lv-port"/><text x="914" y="70" class="lv-p" text-anchor="middle">vm-b</text></g>
+                <g id="lv-vc"><circle cx="1096" cy="118" r="3.5" class="lv-port"/><text x="1096" y="110" class="lv-p" text-anchor="middle">vm-c</text></g>
+              </g>
+
+              <g id="hv1-box">
+                <rect x="30" y="252" width="540" height="448" rx="14" class="hv"/>
+                <text x="50" y="284" class="hv-label">compute-01 · hypervisor</text>
+              </g>
+              <g class="nd nd--ctl" id="nd-ctrl1">
+                <rect x="50" y="306" width="150" height="50" rx="8" class="nd-box nd-box--small"/>
+                <text x="125" y="328" class="nd-t nd-t--small" text-anchor="middle">ovn-controller</text>
+                <text x="125" y="344" class="nd-s" text-anchor="middle">chassis agent</text>
+              </g>
+              <path id="e-c1-br1" class="edge edge--of" d="M150 356 C180 385 220 400 268 420"/>
+              <g class="nd nd--vm" id="vm-a">
+                <rect x="50" y="440" width="116" height="80" rx="8" class="vm"/>
+                <text x="108" y="468" class="nd-t" text-anchor="middle">vm-a</text>
+                <text x="108" y="486" class="nd-s mono" text-anchor="middle">10.1.0.10</text>
+                <text x="108" y="503" class="nd-s" text-anchor="middle">net-a</text>
+              </g>
+              <path id="e-va-br1" class="edge" d="M166 480 H250"/>
+              <g class="nd nd--ovs" id="br-int1">
+                <rect x="250" y="420" width="280" height="150" rx="10" class="ovs"/>
+                <text x="390" y="446" class="nd-t" text-anchor="middle">br-int</text>
+                <text x="390" y="463" class="nd-s" text-anchor="middle">integration bridge · OVS</text>
+                <g class="chips" id="chips1">
+                  <rect id="chip1-in"  x="268" y="522" width="44" height="20" rx="4" class="chip"/><text x="290" y="536" class="chip-t" text-anchor="middle">in</text>
+                  <rect id="chip1-arp" x="322" y="522" width="44" height="20" rx="4" class="chip"/><text x="344" y="536" class="chip-t" text-anchor="middle">arp</text>
+                  <rect id="chip1-l2"  x="376" y="522" width="44" height="20" rx="4" class="chip"/><text x="398" y="536" class="chip-t" text-anchor="middle">l2</text>
+                  <rect id="chip1-l3"  x="430" y="522" width="44" height="20" rx="4" class="chip"/><text x="452" y="536" class="chip-t" text-anchor="middle">l3</text>
+                  <rect id="chip1-out" x="484" y="522" width="44" height="20" rx="4" class="chip"/><text x="506" y="536" class="chip-t" text-anchor="middle">out</text>
+                </g>
+              </g>
+              <path id="e-patch1" class="edge edge--patch" d="M390 570 V600"/>
+              <g class="nd nd--ovs" id="br-tun1">
+                <rect x="250" y="600" width="280" height="60" rx="8" class="ovs ovs--tun"/>
+                <text x="390" y="628" class="nd-t" text-anchor="middle">br-tun</text>
+                <text x="390" y="645" class="nd-s" text-anchor="middle">tunnel bridge · geneve</text>
+              </g>
+              <path id="e-up1" class="edge" d="M390 660 V730"/>
+
+              <g id="hv2-box">
+                <rect x="610" y="252" width="540" height="448" rx="14" class="hv"/>
+                <text x="1132" y="284" class="hv-label" text-anchor="end">compute-02 · hypervisor</text>
+              </g>
+              <g class="nd nd--ctl" id="nd-ctrl2">
+                <rect x="980" y="306" width="150" height="50" rx="8" class="nd-box nd-box--small"/>
+                <text x="1055" y="328" class="nd-t nd-t--small" text-anchor="middle">ovn-controller</text>
+                <text x="1055" y="344" class="nd-s" text-anchor="middle">chassis agent</text>
+              </g>
+              <path id="e-c2-br2" class="edge edge--of" d="M1030 356 C1000 385 960 400 912 420"/>
+              <g class="nd nd--vm" id="vm-b">
+                <rect x="1014" y="426" width="116" height="72" rx="8" class="vm"/>
+                <text x="1072" y="450" class="nd-t" text-anchor="middle">vm-b</text>
+                <text x="1072" y="468" class="nd-s mono" text-anchor="middle">10.1.0.20</text>
+                <text x="1072" y="485" class="nd-s" text-anchor="middle">net-a</text>
+              </g>
+              <path id="e-vb-br2" class="edge" d="M1014 462 H930"/>
+              <g class="nd nd--vm" id="vm-c">
+                <rect x="1014" y="516" width="116" height="72" rx="8" class="vm"/>
+                <text x="1072" y="540" class="nd-t" text-anchor="middle">vm-c</text>
+                <text x="1072" y="558" class="nd-s mono" text-anchor="middle">10.2.0.20</text>
+                <text x="1072" y="575" class="nd-s" text-anchor="middle">net-b</text>
+              </g>
+              <path id="e-vc-br2" class="edge" d="M1014 552 H930"/>
+              <g class="nd nd--ovs" id="br-int2">
+                <rect x="650" y="420" width="280" height="150" rx="10" class="ovs"/>
+                <text x="790" y="446" class="nd-t" text-anchor="middle">br-int</text>
+                <text x="790" y="463" class="nd-s" text-anchor="middle">integration bridge · OVS</text>
+                <g class="chips" id="chips2">
+                  <rect id="chip2-in"  x="668" y="522" width="44" height="20" rx="4" class="chip"/><text x="690" y="536" class="chip-t" text-anchor="middle">in</text>
+                  <rect id="chip2-arp" x="722" y="522" width="44" height="20" rx="4" class="chip"/><text x="744" y="536" class="chip-t" text-anchor="middle">arp</text>
+                  <rect id="chip2-l2"  x="776" y="522" width="44" height="20" rx="4" class="chip"/><text x="798" y="536" class="chip-t" text-anchor="middle">l2</text>
+                  <rect id="chip2-l3"  x="830" y="522" width="44" height="20" rx="4" class="chip"/><text x="852" y="536" class="chip-t" text-anchor="middle">l3</text>
+                  <rect id="chip2-out" x="884" y="522" width="44" height="20" rx="4" class="chip"/><text x="906" y="536" class="chip-t" text-anchor="middle">out</text>
+                </g>
+              </g>
+              <path id="e-patch2" class="edge edge--patch" d="M790 570 V600"/>
+              <g class="nd nd--ovs" id="br-tun2">
+                <rect x="650" y="600" width="280" height="60" rx="8" class="ovs ovs--tun"/>
+                <text x="790" y="628" class="nd-t" text-anchor="middle">br-tun</text>
+                <text x="790" y="645" class="nd-s" text-anchor="middle">tunnel bridge · geneve</text>
+              </g>
+              <path id="e-up2" class="edge" d="M790 660 V730"/>
+
+              <rect x="30" y="730" width="1120" height="40" rx="8" class="underlay"/>
+              <text x="52" y="755" class="ul-label">physical underlay</text>
+              <text x="1128" y="755" class="ul-label ul-label--tun" text-anchor="end">geneve tunnel · udp 6081</text>
+              <path id="tunnel-pipe" class="tunnel" d="M390 750 H790" stroke-dasharray="6 7"/>
+
+              <g class="guides" aria-hidden="true">
+                <path id="p-va-br1"   d="M166 480 H250"/>
+                <path id="p-br1-down" d="M390 570 V600"/>
+                <path id="p-tunnel"   d="M390 630 L390 750 L790 750 L790 630"/>
+                <path id="p-br2-up"   d="M790 600 V570"/>
+                <path id="p-br2-vb"   d="M930 462 H1014"/>
+                <path id="p-br2-vc"   d="M930 552 H1014"/>
+                <path id="p-arp-ret"  d="M250 480 H166"/>
+                <path id="p-c1" d="M178 108 H238"/>
+                <path id="p-c2" d="M346 108 H408"/>
+                <path id="p-c3" d="M552 108 H618"/>
+                <path id="p-c4a" d="M652 152 C600 230 180 210 128 304"/>
+                <path id="p-c4b" d="M692 152 C760 230 1000 210 1052 304"/>
+                <path id="p-c5a" d="M150 356 C180 385 220 400 268 420"/>
+                <path id="p-c5b" d="M1030 356 C1000 385 960 400 912 420"/>
+              </g>
+              <g class="lits" aria-hidden="true" data-lits></g>
+              <g class="packets" aria-hidden="true" data-packets></g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- legend -->
+        <div class="ovn-legend" aria-hidden="true">
+          <span class="ovn-legend__item"><i class="dot dot--teal"></i> بستهٔ داده</span>
+          <span class="ovn-legend__item"><i class="dot dot--amber"></i> رویداد کنترل‌پلین</span>
+          <span class="ovn-legend__item"><i class="dot dot--blue"></i> بریج OVS</span>
+          <span class="ovn-legend__item"><i class="dot dot--sand"></i> پایگاه‌دادهٔ ovsdb</span>
+          <span class="ovn-legend__item"><i class="dashkey"></i> تونل Geneve</span>
+        </div>
+
+        <!-- console strip -->
+        <div class="ovn-console" data-console aria-label="گزارش رویدادها">
+          <div class="ovn-console__lines" data-console-lines></div>
+        </div>
+      </div>
+
+      <!-- per-scenario insight -->
+      <aside class="ovn-insight" aria-live="polite">
+        <span class="ovn-insight__label">نکتهٔ این سناریو</span>
+        <p class="ovn-insight__text" data-insight>هر فریم فقط یک بار از fabric می‌گذرد؛ تصمیم forwarding با اطلاعات binding در پایگاه‌دادهٔ southbound، روی hypervisor مبدأ گرفته می‌شود.</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- COMPONENTS -->
+  <section class="section ground-surface" id="components" style="--h: 2" aria-labelledby="components-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="components-h">اجزای معماری. <span class="muted">شش جزء، هر کدام یک نقش.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card span-4">
+            <h3><span class="en">Neutron</span></h3>
+            <p>API شبکهٔ OpenStack. درایور <span class="en">ML2/OVN</span> شبکه، subnet، port و router را به اشیای منطقی ترجمه و در پایگاه‌دادهٔ northbound می‌نویسد.</p>
+            <div class="panel panel--picto" aria-hidden="true">
+              <svg viewBox="0 0 200 120" class="picto">
+                <rect x="60" y="18" width="80" height="52" rx="8" class="pc-box"/>
+                <path d="M74 36h52M74 48h52M74 60h30" class="pc-ln"/>
+                <path d="M100 70 V96" class="pc-edge"/>
+                <path d="M100 96 H40 M100 96 H160" class="pc-edge pc-edge--dim"/>
+                <circle cx="40" cy="96" r="7" class="pc-dot"/><circle cx="100" cy="96" r="7" class="pc-dot pc-dot--acc"/><circle cx="160" cy="96" r="7" class="pc-dot"/>
+              </svg>
+            </div>
+          </article>
+          <article class="card span-4">
+            <h3>پایگاه‌دادهٔ <span class="en">OVN NB</span></h3>
+            <p>توصیف منطقی شبکه: <span class="en">logical switch</span>ها، روترها، پورت‌ها و <span class="en">ACL</span>ها — همان چیزی که اپراتور تعریف می‌کند.</p>
+            <div class="panel panel--picto" aria-hidden="true">
+              <svg viewBox="0 0 200 120" class="picto">
+                <path d="M70 26 v56 a30 9 0 0 0 60 0 v-56 Z" class="pc-db"/>
+                <ellipse cx="100" cy="26" rx="30" ry="9" class="pc-db pc-top"/>
+                <ellipse cx="100" cy="48" rx="30" ry="9" class="pc-line-dim"/>
+                <ellipse cx="100" cy="66" rx="30" ry="9" class="pc-line-dim"/>
+                <path d="M58 100 l16 -8 M142 100 l-16 -8" class="pc-edge pc-edge--dim"/>
+              </svg>
+            </div>
+          </article>
+          <article class="card span-4">
+            <h3><span class="en">ovn-northd</span></h3>
+            <p>مترجم میان دو جهان: وضعیت منطقی <span class="en">NB</span> را می‌خواند و به <span class="en">logical flow</span> و binding آمادهٔ اجرا در <span class="en">SB</span> تبدیل می‌کند.</p>
+            <div class="panel panel--picto" aria-hidden="true">
+              <svg viewBox="0 0 200 120" class="picto">
+                <rect x="20" y="40" width="34" height="40" rx="6" class="pc-box"/>
+                <rect x="146" y="40" width="34" height="40" rx="6" class="pc-box"/>
+                <path d="M54 60 H84" class="pc-edge"/>
+                <circle cx="100" cy="60" r="16" class="pc-dot pc-dot--acc"/>
+                <path d="M93 60 l5 5 9 -10" class="pc-check"/>
+                <path d="M116 60 H146" class="pc-edge"/>
+                <path d="M64 52 l6 8 -6 8 M136 52 l-6 8 6 8" class="pc-ln pc-arrow"/>
+              </svg>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+          <article class="card span-4">
+            <h3>پایگاه‌دادهٔ <span class="en">OVN SB</span></h3>
+            <p>وضعیت زمان اجرا: کدام chassisها زنده‌اند، هر logical port روی کدام hypervisor بسته شده و چه flowهایی باید نصب شود.</p>
+            <div class="panel panel--picto" aria-hidden="true">
+              <svg viewBox="0 0 200 120" class="picto">
+                <path d="M70 22 v52 a30 9 0 0 0 60 0 v-52 Z" class="pc-db"/>
+                <ellipse cx="100" cy="22" rx="30" ry="9" class="pc-db pc-top"/>
+                <path d="M100 82 V98" class="pc-edge"/>
+                <path d="M100 98 L60 108 M100 98 L100 110 M100 98 L140 108" class="pc-edge pc-edge--dim"/>
+                <circle cx="60" cy="108" r="5" class="pc-dot"/><circle cx="100" cy="110" r="5" class="pc-dot pc-dot--acc"/><circle cx="140" cy="108" r="5" class="pc-dot"/>
+              </svg>
+            </div>
+          </article>
+          <article class="card span-4">
+            <h3><span class="en">ovn-controller</span></h3>
+            <p>عامل محلی روی هر hypervisor. تغییرات <span class="en">SB</span> را دنبال می‌کند و قواعد <span class="en">OpenFlow</span> را روی <span class="en">OVS</span> همان ماشین نصب می‌کند.</p>
+            <div class="panel panel--picto" aria-hidden="true">
+              <svg viewBox="0 0 200 120" class="picto">
+                <rect x="52" y="22" width="96" height="34" rx="7" class="pc-box"/>
+                <text x="100" y="43" class="pc-txt" text-anchor="middle">ctrl</text>
+                <path d="M100 56 V72" class="pc-edge"/>
+                <rect x="40" y="72" width="120" height="30" rx="6" class="pc-box pc-box--acc"/>
+                <path d="M56 87 h20 M84 87 h32 M124 87 h20" class="pc-ln pc-ln--acc"/>
+              </svg>
+            </div>
+          </article>
+          <article class="card span-4">
+            <h3><span class="en">Open vSwitch</span></h3>
+            <p>دیتاپلین واقعی. <span class="en">br-int</span> پایپ‌لاین منطقی را اجرا می‌کند و <span class="en">br-tun</span> بسته را در <span class="en">Geneve</span> کپسوله می‌کند.</p>
+            <div class="panel panel--picto" aria-hidden="true">
+              <svg viewBox="0 0 200 120" class="picto">
+                <rect x="42" y="24" width="116" height="34" rx="7" class="pc-box"/>
+                <text x="100" y="45" class="pc-txt" text-anchor="middle">br-int</text>
+                <path d="M100 58 V72" class="pc-edge"/>
+                <rect x="42" y="72" width="116" height="28" rx="7" class="pc-box pc-box--acc"/>
+                <text x="100" y="91" class="pc-txt pc-txt--acc" text-anchor="middle">br-tun</text>
+                <path d="M28 41 h14 M158 41 h14" class="pc-edge pc-edge--dim"/>
+              </svg>
+            </div>
+          </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- PIPELINE -->
+  <section class="section" id="pipeline" aria-labelledby="pipeline-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="pipeline-h">پایپ‌لاین منطقی. <span class="muted">همهٔ این مراحل داخل flow tableهای OVS اجرا می‌شود.</span></h2>
+        <p>وقتی فریم به <span class="en">br-int</span> می‌رسد، هیچ process خارجی‌ای در کار نیست: همان‌جا روی hypervisor، جدول‌های OpenFlow پشت‌سرهم تصمیم می‌گیرند.</p>
+      </div>
+      <ol class="pipestrip">
+        <li class="pipestrip__stage">
+          <span class="pipestrip__key en">ingress</span>
+          <h3>ورود فریم</h3>
+          <p>پورت منطقی مبدأ از روی tunnel metadata یا vNIC شناسایی می‌شود.</p>
+        </li>
+        <li class="pipestrip__stage">
+          <span class="pipestrip__key en">arp / nd</span>
+          <h3>پاسخ ARP</h3>
+          <p>نگاشت IP↔MAC از قبل در flowهاست؛ پاسخ همین‌جا ساخته می‌شود.</p>
+        </li>
+        <li class="pipestrip__stage">
+          <span class="pipestrip__key en">acl</span>
+          <h3>security group</h3>
+          <p>قواعد اجازه/رد به‌صورت conntrack-aware روی فریم اعمال می‌شود.</p>
+        </li>
+        <li class="pipestrip__stage">
+          <span class="pipestrip__key en">l3 routing</span>
+          <h3>مسیر‌یابی توزیع‌شده</h3>
+          <p>اگر مقصد subnet دیگری است، logical router همین‌جا route می‌کند.</p>
+        </li>
+        <li class="pipestrip__stage">
+          <span class="pipestrip__key en">egress</span>
+          <h3>خروج</h3>
+          <p>تحویل به پورت محلی، یا کپسولهٔ Geneve به سمت chassis مقصد.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer closing footer--statement" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">شماتیک را ببینید</h2>
+        <p>چهار سناریو، دوازده مرحله، یک مسیر واقعی.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="#schematic">شماتیک را ببینید<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><span class="ovn-dot" aria-hidden="true"></span>شماتیک <span class="en">OVN</span></a>
+          <p class="footer__lede">نمایش زندهٔ معماری شبکهٔ OVN در OpenStack برای مهندسان ابری.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>سناریوها</h3><ul><li><a href="#schematic">east-west</a></li><li><a href="#schematic">logical router</a></li><li><a href="#schematic">ARP</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>معماری</h3><ul><li><a href="#components">اجزا</a></li><li><a href="#pipeline">پایپ‌لاین</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>مرجع</h3><ul><li><a href="https://www.ovn.org" rel="external">ovn.org</a></li><li><a href="https://docs.openstack.org/neutron/latest/" rel="external">مستندات Neutron</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>شماتیک OVN · ۱۴۰۴</span>
+        <div class="socials"></div>
+        <span class="credits-line">نام‌ها و نشان‌های OpenStack و OVN متعلق به پروژه‌های خودشان است.</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script src="schematic.js" defer></script>
+<style>.hero{display:none!important}#schematic{margin-top:-880px}</style></body>
+</html>
