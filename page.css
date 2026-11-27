@@ -330,3 +330,7 @@ h1 .en, h2 .en, h3 .en, .t-h1 .en { font-family: var(--font-display); font-size:
 @media (prefers-reduced-motion: reduce) {
   .ovn-console__lines .ln { animation: none; opacity: 1; }
 }
+
+/* pipeline strip fills the screen's remaining height */
+#pipeline .wrap { display: flex; flex-direction: column; }
+.pipestrip { flex: 1 1 auto; align-content: stretch; }
